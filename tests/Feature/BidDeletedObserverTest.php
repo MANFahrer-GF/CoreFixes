@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Modules\CoreFixes\Tests\Feature;
 
 use App\Events\PirepCancelled;
+use App\Models\Acars;
 use App\Models\Aircraft;
 use App\Models\Bid;
+use App\Models\Enums\AcarsType;
 use App\Models\Enums\AircraftState;
 use App\Models\Enums\PirepState;
 use App\Models\Enums\PirepStatus;
@@ -125,6 +127,54 @@ final class BidDeletedObserverTest extends TestCase
 
         $this->assertSame(PirepState::IN_PROGRESS, (int) $pirep->fresh()->state);
         $this->assertSame(AircraftState::IN_USE, (int) $pirep->aircraft->fresh()->state);
+    }
+
+    private function position(Pirep $pirep, int $gs, int $type = AcarsType::FLIGHT_PATH, float $agl = 0): void
+    {
+        Acars::factory()->create(['pirep_id' => $pirep->id, 'type' => $type, 'gs' => $gs, 'altitude_agl' => $agl]);
+    }
+
+    /** GSG 11.12.2026 (v4B9dJJjJqgwalq3): AeroACARS meldet Taxi-In als TXI. */
+    public function test_taxi_in_nach_dem_flug_bleibt_unveraendert(): void
+    {
+        [, , $bid, $pirep] = $this->laufenderFlug(PirepStatus::TAXI);
+        $this->position($pirep, 0);
+        $this->position($pirep, 456);
+        $this->position($pirep, 18);
+
+        $bid->delete();
+
+        $this->assertSame(PirepState::IN_PROGRESS, (int) $pirep->fresh()->state);
+        $this->assertSame(PirepStatus::TAXI, $pirep->fresh()->status);
+        $this->assertSame(AircraftState::IN_USE, (int) $pirep->aircraft->fresh()->state);
+    }
+
+    /** Hubschrauber, An-2, kleine Cessna: im Flug teils unter 80 kt, aber hoch ueber Grund. */
+    public function test_taxi_in_nach_langsamem_flug_bleibt_unveraendert(): void
+    {
+        [, , $bid, $pirep] = $this->laufenderFlug(PirepStatus::TAXI);
+        $this->position($pirep, 0);
+        $this->position($pirep, 60, AcarsType::FLIGHT_PATH, 1500);
+        $this->position($pirep, 5, AcarsType::FLIGHT_PATH, 4);
+
+        $bid->delete();
+
+        $this->assertSame(PirepState::IN_PROGRESS, (int) $pirep->fresh()->state);
+        $this->assertSame(AircraftState::IN_USE, (int) $pirep->aircraft->fresh()->state);
+    }
+
+    public function test_taxi_out_mit_rollpositionen_wird_abgebrochen(): void
+    {
+        [, , $bid, $pirep] = $this->laufenderFlug(PirepStatus::TAXI);
+        $this->position($pirep, 0);
+        $this->position($pirep, 80, AcarsType::FLIGHT_PATH, 100);
+        // Nur Flugweg-Positionen zaehlen, nicht Routen- oder Log-Eintraege.
+        $this->position($pirep, 450, AcarsType::ROUTE);
+
+        $bid->delete();
+
+        $this->assertSame(PirepState::CANCELLED, (int) $pirep->fresh()->state);
+        $this->assertSame(AircraftState::PARKED, (int) $pirep->aircraft->fresh()->state);
     }
 
     public function test_anderer_pilot_bleibt_unveraendert(): void

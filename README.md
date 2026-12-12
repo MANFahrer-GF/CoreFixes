@@ -599,6 +599,15 @@ route cache.
   `DELETE /api/user/bids`). Löschungen per Query-Builder (z. B. nach dem Einreichen) und das Aufräumen verwaister
   Buchungen ohne Flug lösen nichts aus.
 
+## Taxi-In: Buchung löschen kostet nicht mehr den Flug (v1.12.7)
+
+- **Fix 15, Nachtrag:** AeroACARS meldet auch das Rollen nach der Landung als TXI. Ein Pilot löschte beim Taxi-In
+  nach 954 NM die Buchung, um den nächsten Flug zu planen, und Fix 15 brach den fertigen Flug ab (GSG 11.12.2026).
+- Ein PIREP gilt jetzt auch dann als gestartet, wenn eine aufgezeichnete Flugweg-Position schneller als 80 kt oder
+  höher als 100 ft über Grund war (Hubschrauber, An-2 und kleine Cessnas fliegen teils langsamer). Rollen bleibt
+  weit darunter, Startlauf und Flug nicht. Ein solcher PIREP bleibt beim Löschen der Buchung
+  unangetastet, im Log steht ein Eintrag.
+
 ## Booking deleted while the flight is still on the ground: the PIREP is cancelled (v1.12.6, English)
 
 - **Fix 15:** If a pilot started a flight in ACARS and then deleted the booking on the website, the core left the
@@ -609,3 +618,12 @@ route cache.
   also PSD, EMG, DV) stays untouched. The website shows a short notice, the log always gets an entry.
 - Applies to every model deletion (`$bid->delete()`, `BidService::removeBid()`, so also `DELETE /api/user/bids`).
   Query-builder deletions (e.g. after filing) and the cleanup of orphaned bookings without a flight trigger nothing.
+
+## Taxi-in: deleting the booking no longer costs the flight (v1.12.7, English)
+
+- **Fix 15, follow-up:** AeroACARS also reports taxiing after landing as TXI. A pilot deleted the booking while
+  taxiing in after 954 NM to plan the next flight, and Fix 15 cancelled the finished flight (GSG 11.12.2026).
+- A PIREP now also counts as started once a recorded flight-path position was faster than 80 kt or higher than
+  100 ft above ground (helicopters, the An-2 and small Cessnas partly fly slower). Taxiing stays far below that,
+  the takeoff roll and the flight do not. Such a PIREP stays untouched when the booking is
+  deleted, the log gets an entry.

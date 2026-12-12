@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\CoreFixes\Observers;
 
+use App\Models\Acars;
 use App\Models\Bid;
+use App\Models\Enums\AcarsType;
 use App\Models\Enums\PirepState;
 use App\Models\Enums\PirepStatus;
 use App\Models\Pirep;
@@ -26,6 +28,15 @@ use Illuminate\Support\Facades\Log;
  * das Flugzeug wird frei). Ist der Flug schon in der Luft oder weiter, bleibt
  * der PIREP unangetastet.
  *
+ * Taxi-In (GSG 11.12.2026, v4B9dJJjJqgwalq3): AeroACARS meldet auch das Rollen
+ * NACH der Landung als TXI. Ein Pilot loeschte beim Taxi-In nach 954 NM die
+ * Buchung, um den naechsten Flug zu planen, und verlor den ganzen Flug. Der
+ * Status allein trennt Taxi-Out und Taxi-In nicht; deshalb gilt ein Flug auch
+ * als gestartet, sobald eine aufgezeichnete Position schneller als
+ * SCHNELLER_ALS_ROLLEN war (Rollen bleibt weit darunter, der Startlauf nicht)
+ * oder hoeher als HOEHER_ALS_BODEN ueber Grund (Hubschrauber, An-2 und kleine
+ * Cessnas bleiben im Flug teils unter 80 kt Grundgeschwindigkeit).
+ *
  * Warum `deleted` und nicht `deleting`: abgebrochen wird erst, wenn die
  * Buchung wirklich weg ist. Bid hat kein SoftDeletes; BidService::removeBid()
  * ruft forceDelete() am Model, das ist dort ein normales delete() und feuert
@@ -37,7 +48,8 @@ final class BidDeletedObserver
 {
     /**
      * Status vor dem Abheben (app/Models/Enums/PirepStatus.php): alles bis
-     * einschliesslich Rollen (TXI) und Rueckkehr zum Stand (GRT). Ab TAKEOFF
+     * einschliesslich Rollen (TXI) und Rueckkehr zum Stand (GRT); TXI nach der
+     * Landung faengt warSchonInFahrt() ab. Ab TAKEOFF
      * (TOF, Startlauf) zaehlt der Flug als gestartet, ebenso PAUSED, EMERG_DESCENT
      * und DIVERTED, weil diese Status auch in der Luft vorkommen.
      */
@@ -54,6 +66,12 @@ final class BidDeletedObserver
         PirepStatus::TAXI,
     ];
 
+    /** Grundgeschwindigkeit in Knoten, die beim Rollen nie erreicht wird. */
+    public const SCHNELLER_ALS_ROLLEN = 80;
+
+    /** Hoehe ueber Grund in Fuss, die am Boden (auch im Schwebeflug beim Rollen) nie erreicht wird. */
+    public const HOEHER_ALS_BODEN = 100;
+
     public function deleted(Bid $bid): void
     {
         // Verwaiste Buchung ohne (aktiven) Flug: Kern und Disposable raeumen
@@ -69,6 +87,11 @@ final class BidDeletedObserver
             ->get();
 
         foreach ($pireps as $pirep) {
+            if ($this->warSchonInFahrt($pirep)) {
+                Log::info('CoreFixes | Buchung '.$bid->id.' geloescht, PIREP '.$pirep->id.' (Status '.$pirep->status.') war schon gestartet, bleibt bestehen');
+                continue;
+            }
+
             try {
                 app(PirepService::class)->cancel($pirep);
             } catch (\Throwable $e) {
@@ -82,5 +105,17 @@ final class BidDeletedObserver
                 flash()->warning(__('corefixes::bid.flug_abgebrochen'));
             }
         }
+    }
+
+    /** Gab es eine Position mit Startlauf- oder Fluggeschwindigkeit oder Flughoehe? */
+    private function warSchonInFahrt(Pirep $pirep): bool
+    {
+        return Acars::where('pirep_id', $pirep->id)
+            ->where('type', AcarsType::FLIGHT_PATH)
+            ->where(static function ($q): void {
+                $q->where('gs', '>', self::SCHNELLER_ALS_ROLLEN)
+                  ->orWhere('altitude_agl', '>', self::HOEHER_ALS_BODEN);
+            })
+            ->exists();
     }
 }
