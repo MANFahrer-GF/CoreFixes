@@ -178,6 +178,12 @@ final class CoreFixesServiceProvider extends ServiceProvider
                 /** @var \Illuminate\Routing\Router $router */
                 $router = $this->app->make(\Illuminate\Routing\Router::class);
                 $router->pushMiddlewareToGroup('web', ThemeVorschau::class);
+                // Fix 19: Fehlerseiten bleiben im Vorschau-Theme (siehe ThemeVorschau::beiThemeWechsel).
+                \Illuminate\Support\Facades\Event::listen('igaster.laravel-theme.change', [ThemeVorschau::class, 'beiThemeWechsel']);
+                // Fix 19: Vorschau am Gerät (Cookie), damit Login/Logout/unbekannte Adressen sie auch zeigen.
+                // Ganz vorne, damit auch Wartungsmodus (503) und frühe Fehler die Vorschau kennen.
+                $this->app->make(\Illuminate\Contracts\Http\Kernel::class)->prependMiddleware(\Modules\CoreFixes\Http\Middleware\ThemeVorschauGeraet::class);
+                \Illuminate\Support\Facades\Event::listen(\Illuminate\Foundation\Http\Events\RequestHandled::class, [\Modules\CoreFixes\Http\Middleware\ThemeVorschauGeraet::class, 'abschliessen']);
                 // Fix 17: /credits nur für Angemeldete, Gäste bekommen 404.
                 $router->pushMiddlewareToGroup('web', CreditsNurAngemeldet::class);
             } catch (\Throwable $e) {

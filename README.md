@@ -653,3 +653,27 @@ route cache.
   as it is not older than 3 h (METAR) or 6 h (TAF), with a warning and its age in the log. Without one it stays empty
   as before and `Error reading METAR/TAF` is logged. Fresh values always come first; the application cache's
   weather exception stays.
+
+## Theme-Vorschau: Fehlerseiten, Login und Logout im neuen Theme (v1.15.0)
+
+- **Fix 19:** Thomas sah mitten in der Vorschau einen Fehler 500 im alten Theme. Ursache: `App\Exceptions\Handler::render()`
+  ruft für jeden Fehler `SetActiveTheme::setTheme()` und setzt damit das allgemeine Theme. CoreFixes hört auf
+  `igaster.laravel-theme.change`; läuft die Anfrage mit der Vorschau, wird sie sofort wiederhergestellt.
+- Vor dem Login, nach dem Logout und bei unbekannten Adressen gibt es kein Konto (bei unbekannten Adressen nicht
+  einmal eine Sitzung). Darum bekommt ein Vorschau-Konto zusätzlich das Geräte-Cookie `gsg_tv` (1 Jahr, HttpOnly,
+  SameSite=Lax), signiert mit `app.key` (Theme|Ablauf|HMAC). Eine globale Zwischenschicht (`ThemeVorschauGeraet`)
+  wertet es aus. Gefälschte, abgelaufene oder für ein anderes Theme ausgestellte Cookies wirken nicht.
+- `?vorschau=aus` löscht das Cookie. Ohne `GSG_THEME_VORSCHAU` und auf Admin-, API-, Importer-, Install- und
+  Update-Wegen tut beides nichts.
+
+## Theme preview: error pages, login and logout in the new theme (v1.15.0, English)
+
+- **Fix 19:** During the preview an HTTP 500 appeared in the old theme. Cause: `App\Exceptions\Handler::render()`
+  calls `SetActiveTheme::setTheme()` for every error and so restores the general theme. CoreFixes listens to
+  `igaster.laravel-theme.change` and re-applies the preview when the request runs with it.
+- Before login, after logout and on unknown URLs there is no account (on unknown URLs not even a session). A preview
+  account therefore also gets the device cookie `gsg_tv` (1 year, HttpOnly, SameSite=Lax), signed with `app.key`
+  (theme|expiry|HMAC), evaluated by the global middleware `ThemeVorschauGeraet`. Forged, expired or other-theme
+  cookies have no effect.
+- `?vorschau=aus` deletes the cookie. Without `GSG_THEME_VORSCHAU` and on admin, API, importer, install and update
+  paths neither does anything.

@@ -39,9 +39,15 @@ use Symfony\Component\HttpFoundation\Response;
 class ThemeVorschau
 {
     /** Wie in SetActiveTheme: dort wählt der Kern nie ein Theme. */
-    private const AUSNAHMEN = ['admin', 'admin/*', 'api', 'api/*', 'importer', 'importer/*', 'install', 'install/*', 'update', 'update/*'];
+    public const AUSNAHMEN = ['admin', 'admin/*', 'api', 'api/*', 'importer', 'importer/*', 'install', 'install/*', 'update', 'update/*'];
 
     private const SITZUNG_AUS = 'corefixes.theme_vorschau_aus';
+
+    /** Anfrage-Merker: diese Anfrage läuft mit dem Vorschau-Theme (Fix 19). */
+    public const ATTRIBUT = 'corefixes.theme_vorschau';
+
+    /** Schutz gegen Rekursion: unser eigenes Theme::set löst dasselbe Ereignis aus. */
+    private static bool $setztGerade = false;
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -57,7 +63,19 @@ class ThemeVorschau
             return;
         }
         $id = Auth::id();
-        if ($id === null || !in_array((int) $id, $konten, true)) {
+        $konto = $id !== null && in_array((int) $id, $konten, true);
+        // Fix 19: Ist jemand angemeldet, entscheidet allein die Kontoliste. Ein anderes Konto
+        // auf einem Vorschau-Gerät sieht das normale Theme, das Geräte-Cookie wird gelöscht.
+        if ($id !== null && !$konto) {
+            if ($request->attributes->has(self::ATTRIBUT)) {
+                self::normalesTheme($request);
+            }
+
+            return;
+        }
+        // Gast: Gerät mit gültigem Vorschau-Cookie (ThemeVorschauGeraet)
+        $geraet = $request->attributes->get(self::ATTRIBUT) === $theme;
+        if (!$konto && !$geraet) {
             return;
         }
 
@@ -69,12 +87,58 @@ class ThemeVorschau
                 $request->session()->forget(self::SITZUNG_AUS);
             }
             if ($request->session()->get(self::SITZUNG_AUS)) {
+                self::normalesTheme($request);
+
                 return;
             }
         }
 
         if (self::vorhanden($theme)) {
             Theme::set($theme);
+            $request->attributes->set(self::ATTRIBUT, $theme);
+            if ($konto) {
+                $request->attributes->set(ThemeVorschauGeraet::KONTO_ERKANNT, $theme);
+            }
+        }
+    }
+
+    /**
+     * Vorschau für diese Anfrage zurücknehmen: Merker weg, Geräte-Cookie löschen und das
+     * allgemeine Theme wieder setzen (die Gerät-Schicht hatte es schon umgeschaltet).
+     */
+    private static function normalesTheme(Request $request): void
+    {
+        $request->attributes->remove(self::ATTRIBUT);
+        $request->attributes->set(ThemeVorschauGeraet::LOESCHEN, true);
+        (new \App\Http\Middleware\SetActiveTheme())->setTheme($request);
+    }
+
+    /**
+     * Fix 19 (13.12.2026): Fehlerseiten bleiben im Vorschau-Theme.
+     *
+     * Der Kern setzt beim Darstellen jedes Fehlers das Theme neu
+     * (`App\Exceptions\Handler::render()` → `SetActiveTheme::setTheme()`), und
+     * zwar auf das allgemeine Theme. Ein 404/500 mitten in einer Vorschau-Seite
+     * zeigte darum das alte Theme. `Theme::set()` meldet jeden Wechsel als
+     * Ereignis `igaster.laravel-theme.change`; läuft die Anfrage mit der
+     * Vorschau und wechselt jemand auf ein anderes Theme, stellen wir die
+     * Vorschau sofort wieder her. Ohne Vorschau-Merker tut das nichts.
+     */
+    public static function beiThemeWechsel(mixed $theme): void
+    {
+        if (self::$setztGerade || !app()->bound('request')) {
+            return;
+        }
+        $soll = request()->attributes->get(self::ATTRIBUT);
+        $name = is_object($theme) && isset($theme->name) ? (string) $theme->name : (is_string($theme) ? $theme : null);
+        if (!is_string($soll) || $soll === '' || $name === $soll) {
+            return;
+        }
+        self::$setztGerade = true;
+        try {
+            Theme::set($soll);
+        } finally {
+            self::$setztGerade = false;
         }
     }
 
@@ -86,7 +150,7 @@ class ThemeVorschau
      * nach `theme:refresh-cache`. `Theme::set()` kommt auch ohne Eintrag aus
      * (so arbeitet `SetActiveTheme`), nur `exists()` sagt dann "nein".
      */
-    private static function vorhanden(string $theme): bool
+    public static function vorhanden(string $theme): bool
     {
         if (Theme::exists($theme)) {
             return true;
