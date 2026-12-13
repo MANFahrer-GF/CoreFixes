@@ -24,6 +24,7 @@ use Modules\CoreFixes\Http\Controllers\ProfileControllerFix;
 use Modules\CoreFixes\Http\Middleware\ApiSeitengroesse;
 use Modules\CoreFixes\Http\Middleware\CartoSchluessel;
 use Modules\CoreFixes\Http\Middleware\ManuelleQuelle;
+use Modules\CoreFixes\Http\Middleware\ThemeVorschau;
 use Modules\CoreFixes\Listeners\ProfilRufzeichen;
 use Modules\CoreFixes\Observers\BidDeletedObserver;
 use Modules\CoreFixes\Observers\FlightNumberObserver;
@@ -95,6 +96,7 @@ final class CoreFixesServiceProvider extends ServiceProvider
         $this->loadTranslationsFrom(__DIR__.'/../Resources/lang', 'corefixes');
         $this->zeitplanSperrenReparieren();
         $this->cartoSchluesselEinhaengen();
+        $this->themeVorschauEinhaengen();
         $this->sperrdauerKuerzen();
         $this->phpvms7013Nachziehen();
     }
@@ -157,6 +159,24 @@ final class CoreFixesServiceProvider extends ServiceProvider
             } catch (\Throwable $e) {
                 // Ein fehlender Kartenschluessel darf die Seite nicht kosten.
                 Log::warning('[CoreFixes] CARTO-Zwischenschicht nicht registriert: '.$e->getMessage());
+            }
+        });
+    }
+
+    /**
+     * Theme-Vorschau fuer einzelne Konten (Fix 16, siehe `ThemeVorschau`).
+     * Am Ende der Gruppe `web`, also nach `SetActiveTheme`. Ohne
+     * GSG_THEME_VORSCHAU tut sie nichts.
+     */
+    private function themeVorschauEinhaengen(): void
+    {
+        $this->app->booted(function (): void {
+            try {
+                /** @var \Illuminate\Routing\Router $router */
+                $router = $this->app->make(\Illuminate\Routing\Router::class);
+                $router->pushMiddlewareToGroup('web', ThemeVorschau::class);
+            } catch (\Throwable $e) {
+                Log::warning('[CoreFixes] Theme-Vorschau nicht registriert: '.$e->getMessage());
             }
         });
     }
