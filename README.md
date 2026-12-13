@@ -677,3 +677,23 @@ route cache.
   cookies have no effect.
 - `?vorschau=aus` deletes the cookie. Without `GSG_THEME_VORSCHAU` and on admin, API, importer, install and update
   paths neither does anything.
+
+## Profilbild hochladen ohne HTTP 500 (v1.15.1)
+
+- **Fix 20:** phpVMS verlangt `intervention/image:^3`, `ProfileController::update()` ruft aber noch die Befehle von
+  Version 2 auf (`Intervention\Image\Facades\Image::canvas/make`). Jedes Profilbild endete mit
+  `Class "Intervention\Image\Facades\Image" not found` (GSG Live 13.12.2026).
+- `ProfileControllerFix` nimmt ein gültiges jpg/png aus der Anfrage, lässt den Kern das übrige Profil speichern und
+  verarbeitet das Bild nur, wenn der Kern gespeichert hat: Intervention 3, auf die eingestellte Größe zugeschnitten
+  (`phpvms.avatar`, 200×200), gleicher Pfad wie im Kern (`uploads/avatars/<ident>.<endung>`). Endung aus dem erkannten Inhalt (nie
+  aus dem Dateinamen), Schreiben über Zwischendatei und Umbenennen, das alte Bild wird erst danach gelöscht; scheitert
+  etwas, landet der Pilot mit Fehlermeldung im Formular und das alte Bild bleibt. Andere Dateien weist
+  die Kernprüfung wie bisher ab. Ist noch Version 2 installiert, bleibt alles beim Kern.
+
+## Profile picture upload without HTTP 500 (v1.15.1, English)
+
+- **Fix 20:** phpVMS requires `intervention/image:^3` but `ProfileController::update()` still uses the version 2 API,
+  so every avatar upload failed with `Class "Intervention\Image\Facades\Image" not found`.
+- `ProfileControllerFix` takes a valid jpg/png out of the request, lets the core save the rest of the profile and only
+  then processes the image with Intervention 3 (cropped to `phpvms.avatar`, 200×200, same path as the core). Other
+  files are rejected by the core validation as before. With version 2 installed the core handles everything.
