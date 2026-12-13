@@ -24,6 +24,7 @@ use Modules\CoreFixes\Http\Controllers\ProfileControllerFix;
 use Modules\CoreFixes\Http\Middleware\ApiSeitengroesse;
 use Modules\CoreFixes\Http\Middleware\CartoSchluessel;
 use Modules\CoreFixes\Http\Middleware\ManuelleQuelle;
+use Modules\CoreFixes\Http\Middleware\CreditsNurAngemeldet;
 use Modules\CoreFixes\Http\Middleware\ThemeVorschau;
 use Modules\CoreFixes\Listeners\ProfilRufzeichen;
 use Modules\CoreFixes\Observers\BidDeletedObserver;
@@ -175,6 +176,8 @@ final class CoreFixesServiceProvider extends ServiceProvider
                 /** @var \Illuminate\Routing\Router $router */
                 $router = $this->app->make(\Illuminate\Routing\Router::class);
                 $router->pushMiddlewareToGroup('web', ThemeVorschau::class);
+                // Fix 17: /credits nur für Angemeldete, Gäste bekommen 404.
+                $router->pushMiddlewareToGroup('web', CreditsNurAngemeldet::class);
             } catch (\Throwable $e) {
                 Log::warning('[CoreFixes] Theme-Vorschau nicht registriert: '.$e->getMessage());
             }
