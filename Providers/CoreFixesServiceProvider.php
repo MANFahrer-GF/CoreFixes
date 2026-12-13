@@ -84,6 +84,8 @@ use Modules\DisposableSpecial\Services\DS_CronServices;
  *      `COREFIXES_APP_CACHE` den Cache ein, ohne dass Profil- und
  *      Bestenlisten-Werte nach der Landung einfrieren (siehe
  *      `anwendungsCacheEinschalten()` und `StatistikAusnahmeStore`).
+ *  18. WetterMitRueckfall — METAR/TAF mit zwei Versuchen zu je 2 s und dem
+ *      letzten guten Wert als Rueckfall, statt leerem Wetterkasten.
  */
 final class CoreFixesServiceProvider extends ServiceProvider
 {
@@ -462,5 +464,16 @@ final class CoreFixesServiceProvider extends ServiceProvider
         // schon vorhandenen Flughafen mit anderer ID, der Kern legt ihn doppelt an und bricht mit 500 ab.
         // Alle Aufrufer (Freiflug, PIREP, Flugimport, Umleitung) holen den Dienst über den Container.
         $this->app->bind(\App\Services\AirportService::class, \Modules\CoreFixes\Services\AirportServiceFix::class);
+
+        // FIX 18 — METAR/TAF: ein haengender Abruf bei aviationweather.gov liess den Wetterkasten
+        // leer (11.-13.12.2026 20x cURL 28). Zwei Versuche zu je 2 s, sonst der letzte gute Wert.
+        // Nur, wenn der Kern-Dienst eingestellt ist — ein anderer Wetteranbieter bleibt unberuehrt.
+        // Erst nach dem Hochfahren: der Kern bindet Metar in BindServiceProviders::boot(), das nach
+        // den Modulen laeuft und eine fruehere Bindung ueberschreiben wuerde.
+        $this->app->booted(function (): void {
+            if (config('phpvms.metar_lookup') === \App\Services\Metar\AviationWeather::class) {
+                $this->app->bind(\App\Contracts\Metar::class, \Modules\CoreFixes\Services\WetterMitRueckfall::class);
+            }
+        });
     }
 }

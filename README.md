@@ -627,3 +627,29 @@ route cache.
   100 ft above ground (helicopters, the An-2 and small Cessnas partly fly slower). Taxiing stays far below that,
   the takeoff roll and the flight do not. Such a PIREP stays untouched when the booking is
   deleted, the log gets an entry.
+
+## Wetter: hängender Abruf lässt den Wetterkasten nicht mehr leer (v1.14.1)
+
+- **Fix 18:** aviationweather.gov hängt zeitweise einzelne Verbindungen (GSG 11.–13.12.2026: 20× `cURL error 28`
+  nach 4 s ohne ein Byte, 1× HTTP 502; sonst antwortet der Dienst in 0,08–0,3 s). Der Kern gab dann `''` zurück,
+  METAR oder TAF fehlten im Wetterkasten.
+- CoreFixes bindet `App\Contracts\Metar` an `WetterMitRueckfall` (nur wenn `phpvms.metar_lookup` der Kern-Dienst
+  AviationWeather ist): zwei Versuche zu je 2 s, wiederholt nur bei Zeitüberschreitung, Verbindungs- oder
+  Serverfehler. Ein Abruf dauert damit höchstens so lange wie bisher (4 s).
+- Jeder gute Wert wird im Datei-Speicher gemerkt. Scheitern beide Versuche, kommt der letzte gute Wert, solange er
+  nicht älter ist als 3 h (METAR) bzw. 6 h (TAF); im Log steht eine Warnung mit dem Alter. Gibt es keinen, bleibt
+  es wie bisher leer und `Error reading METAR/TAF` steht im Log. Frische Werte gehen immer vor, die
+  Wetter-Ausnahme des Anwendungs-Caches bleibt.
+
+## Weather: a hanging request no longer leaves the weather box empty (v1.14.1, English)
+
+- **Fix 18:** aviationweather.gov sometimes hangs single connections (GSG 11–13 Dec 2026: 20× `cURL error 28`
+  after 4 s with zero bytes, 1× HTTP 502; otherwise it answers in 0.08–0.3 s). The core then returned `''` and the
+  weather box lost its METAR or TAF.
+- CoreFixes binds `App\Contracts\Metar` to `WetterMitRueckfall` (only if `phpvms.metar_lookup` is the core
+  AviationWeather service): two attempts of 2 s each, retried only on timeout, connection or server error. A lookup
+  takes at most as long as before (4 s).
+- Every good value is remembered in the file store. If both attempts fail, the last good value is returned as long
+  as it is not older than 3 h (METAR) or 6 h (TAF), with a warning and its age in the log. Without one it stays empty
+  as before and `Error reading METAR/TAF` is logged. Fresh values always come first; the application cache's
+  weather exception stays.
