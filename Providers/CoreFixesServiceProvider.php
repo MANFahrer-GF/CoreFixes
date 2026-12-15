@@ -457,6 +457,9 @@ final class CoreFixesServiceProvider extends ServiceProvider
         // Installation faehrt route:cache).
         $this->app->bind(ProfileController::class, ProfileControllerFix::class);
 
+        // FIX 21 — Profilbild im Hub-Adminbereich. Ohne CHHubManager löst niemand die Klasse auf.
+        $this->app->bind(\Modules\CHHubManager\Http\Controllers\Admin\UserController::class, \Modules\CoreFixes\Http\Controllers\HubUserControllerFix::class);
+
         // FIX 13 — `/admin/pireps/pending` antwortete mit 500 (Collection::orderBy). Die Ableitung
         // ersetzt nur `pending`; Bindung ueber den Container wie bei Fix 7, weil route:cache laeuft.
         $this->app->bind(\App\Http\Controllers\Admin\PirepController::class, \Modules\CoreFixes\Http\Controllers\AdminPirepControllerFix::class);

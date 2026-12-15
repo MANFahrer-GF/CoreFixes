@@ -7,9 +7,8 @@ namespace Modules\CoreFixes\Http\Controllers;
 use App\Http\Controllers\Frontend\ProfileController;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Modules\CoreFixes\Services\ProfilBild;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -60,7 +59,7 @@ final class ProfileControllerFix extends ProfileController
             $parameters = [(int) $id];
         }
 
-        if ($method === 'update' && self::brauchtBildFix()) {
+        if ($method === 'update' && ProfilBild::brauchtFix()) {
             return $this->updateMitAvatar($parameters);
         }
 
@@ -92,10 +91,7 @@ final class ProfileControllerFix extends ProfileController
             || Validator::make(['avatar' => $datei], ['avatar' => 'mimes:jpeg,png,jpg'])->fails()) {
             return parent::callAction('update', $parameters);
         }
-        $request->files->remove('avatar');
-        // Laravel merkt sich umgewandelte Dateien (Request::$convertedFiles); ohne Leeren sähe
-        // der Kern das Bild weiter über hasFile()/all() und liefe in den alten Code.
-        (function (): void { $this->convertedFiles = null; })->call($request);
+        ProfilBild::ausAnfrageNehmen($request);
 
         $antwort = parent::callAction('update', $parameters);
 
@@ -110,44 +106,7 @@ final class ProfileControllerFix extends ProfileController
         if ($user === null) {
             return $antwort;
         }
-        $w = (int) config('phpvms.avatar.width', 200);
-        $h = (int) config('phpvms.avatar.height', 200);
-        // Endung aus dem erkannten Inhalt, nie aus dem Dateinamen des Browsers (sonst landet z.B.
-        // „bild.php“ als .php im öffentlichen Ordner); Kennung nur aus sicheren Zeichen.
-        $endung = ['jpg' => 'jpg', 'jpeg' => 'jpg', 'png' => 'png'][strtolower((string) $datei->guessExtension())] ?? null;
-        $kennung = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $user->ident);
-        if ($endung === null || $kennung === '') {
-            return $this->bildFehler($user->id);
-        }
-        $name = $kennung.'.'.$endung;
-        try {
-            $manager = new \Intervention\Image\ImageManager(
-                extension_loaded('imagick') ? new \Intervention\Image\Drivers\Imagick\Driver() : new \Intervention\Image\Drivers\Gd\Driver()
-            );
-            $ordner = public_path('uploads/avatars');
-            if (!is_dir($ordner)) {
-                @mkdir($ordner, 0775, true);
-            }
-            // Erst lesen, zuschneiden und in eine Zwischendatei im Zielordner schreiben, dann
-            // umbenennen (atomar), dann eintragen; erst danach ein altes Bild mit anderem Namen
-            // löschen. Scheitert ein Schritt, bleibt das bisherige Bild unangetastet.
-            $daten = (string) $manager->read($datei->getRealPath())->cover($w, $h)->encodeByExtension($endung);
-            $zwischen = $ordner.'/.'.$name.'.'.bin2hex(random_bytes(4)).'.tmp';
-            if (@file_put_contents($zwischen, $daten) === false || !@rename($zwischen, $ordner.'/'.$name)) {
-                @unlink($zwischen);
-                throw new \RuntimeException('Bild konnte nicht in '.$ordner.' geschrieben werden');
-            }
-            $alt = $user->getRawOriginal('avatar');
-            $user->avatar = 'avatars/'.$name;
-            $user->save();
-            // Avatare liegen auf dem öffentlichen Datenträger (public/uploads), nicht auf „local“.
-            if ($alt !== null && $alt !== 'avatars/'.$name && !str_contains($alt, '..')) {
-                Storage::disk(config('filesystems.public_files', 'public'))->delete($alt);
-            }
-            Log::info('[CoreFixes] Profilbild gespeichert: '.$user->ident);
-        } catch (\Throwable $e) {
-            Log::warning('[CoreFixes] Profilbild nicht gespeichert ('.$user->ident.'): '.$e->getMessage());
-
+        if (!ProfilBild::speichern($user, $datei)) {
             return $this->bildFehler($user->id);
         }
 
@@ -167,13 +126,5 @@ final class ProfileControllerFix extends ProfileController
                 ? 'Deine Angaben sind gespeichert, aber das Bild konnte nicht verarbeitet werden. Bitte ein anderes jpg- oder png-Bild versuchen.'
                 : 'Your details were saved, but the image could not be processed. Please try another jpg or png image.',
         ]);
-    }
-
-    /** Nur nötig, wenn Intervention 3 installiert ist (keine v2-Fassade, aber ImageManager::read). */
-    private static function brauchtBildFix(): bool
-    {
-        return !class_exists('Intervention\\Image\\Facades\\Image')
-            && class_exists('Intervention\\Image\\ImageManager')
-            && method_exists('Intervention\\Image\\ImageManager', 'read');
     }
 }

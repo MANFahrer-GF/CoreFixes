@@ -697,3 +697,15 @@ route cache.
 - `ProfileControllerFix` takes a valid jpg/png out of the request, lets the core save the rest of the profile and only
   then processes the image with Intervention 3 (cropped to `phpvms.avatar`, 200×200, same path as the core). Other
   files are rejected by the core validation as before. With version 2 installed the core handles everything.
+
+## Profilbild im Hub-Adminbereich (v1.15.2)
+
+- **Fix 21:** CHHubManager (`/admin/chhubmanager/users/{id}/edit`) rief dieselbe alte Bild-Schnittstelle auf und endete
+  beim Hochladen mit HTTP 500. `HubUserControllerFix` geht denselben Weg wie Fix 20; der gemeinsame Teil liegt in
+  `Services/ProfilBild.php`. Ohne CHHubManager oder mit Intervention Image 2 ändert sich nichts.
+
+## Profile picture in the hub admin area (v1.15.2, English)
+
+- **Fix 21:** CHHubManager (`/admin/chhubmanager/users/{id}/edit`) used the same outdated image API, so uploading a picture
+  failed with HTTP 500. `HubUserControllerFix` works like Fix 20; the shared part lives in `Services/ProfilBild.php`.
+  Without CHHubManager, or with Intervention Image 2, nothing changes.
