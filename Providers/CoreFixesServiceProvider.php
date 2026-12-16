@@ -9,6 +9,7 @@ use Modules\CoreFixes\Services\SimBriefDefaultKorrektur;
 use App\Http\Controllers\Api\AcarsController;
 use App\Models\Bid;
 use App\Models\Flight;
+use App\Models\Page;
 use App\Models\User;
 use App\Models\Pirep;
 use Illuminate\Console\Scheduling\Schedule;
@@ -30,6 +31,7 @@ use Modules\CoreFixes\Http\Middleware\ThemeVorschau;
 use Modules\CoreFixes\Listeners\ProfilRufzeichen;
 use Modules\CoreFixes\Observers\BidDeletedObserver;
 use Modules\CoreFixes\Observers\FlightNumberObserver;
+use Modules\CoreFixes\Observers\PageAdresseObserver;
 use Modules\CoreFixes\Observers\PirepBlockTimeObserver;
 use Modules\CoreFixes\Observers\UserCallsignObserver;
 use Modules\CoreFixes\Services\DisposableCronFix;
@@ -88,6 +90,8 @@ use Modules\DisposableSpecial\Services\DS_CronServices;
  *      `anwendungsCacheEinschalten()` und `StatistikAusnahmeStore`).
  *  18. WetterMitRueckfall — METAR/TAF mit zwei Versuchen zu je 2 s und dem
  *      letzten guten Wert als Rueckfall, statt leerem Wetterkasten.
+ *  24. PageAdresseObserver — die Adresse einer Seite bleibt beim Speichern stehen,
+ *      statt neu aus dem Namen gebildet zu werden (/page/impressum wurde 404).
  */
 final class CoreFixesServiceProvider extends ServiceProvider
 {
@@ -104,6 +108,17 @@ final class CoreFixesServiceProvider extends ServiceProvider
         $this->themeVorschauEinhaengen();
         $this->sperrdauerKuerzen();
         $this->phpvms7013Nachziehen();
+        $this->seitenAdressenHalten();
+    }
+
+    /**
+     * Fix 24 (siehe `PageAdresseObserver`). Erst nach dem Start einhaengen: der
+     * Kern meldet seinen Observer in einem eigenen Provider an, und nur der
+     * zuletzt angemeldete hat das letzte Wort ueber die Adresse.
+     */
+    private function seitenAdressenHalten(): void
+    {
+        $this->app->booted(static fn () => Page::observe(PageAdresseObserver::class));
     }
 
     /**

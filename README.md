@@ -733,3 +733,15 @@ route cache.
 - **Fix 23:** In Laravel 10 `Schema::hasTable()` lists every table with its size and searches in PHP (GSG: ~10 ms per
   call, about a dozen calls per page from various modules). `Support/SchnelleTabellenpruefung` asks for that one table
   only. Nothing is cached. Comparison against the core: `tests/tabellenpruefung.php`.
+
+## Seitenadressen bleiben stehen (v1.18.0)
+
+- **Fix 24:** Der Kern bildet die Adresse einer Seite (`/page/…`) bei jedem Speichern neu aus dem Namen. Wer „Datenschutz /
+  Impressum“ im Admin speicherte, machte `/page/impressum` zu 404. `PageAdresseObserver` behält die vorhandene Adresse,
+  auch beim Umbenennen. Neue Seiten bekommen ihre Adresse wie bisher aus dem Namen.
+
+## Page addresses stay put (v1.18.0, English)
+
+- **Fix 24:** The core rebuilds a page address (`/page/…`) from its name on every save, so saving a page whose address
+  differs from its name broke the old link. `PageAdresseObserver` keeps the existing address, also when renaming. New
+  pages still get their address from the name.
