@@ -709,3 +709,15 @@ route cache.
 - **Fix 21:** CHHubManager (`/admin/chhubmanager/users/{id}/edit`) used the same outdated image API, so uploading a picture
   failed with HTTP 500. `HubUserControllerFix` works like Fix 20; the shared part lives in `Services/ProfilBild.php`.
   Without CHHubManager, or with Intervention Image 2, nothing changes.
+
+## Deutsch ohne Sprachwunsch (v1.16.0)
+
+- **Fix 22:** Googlebot schickt kein `Accept-Language`. Der Kern nimmt dann die erste Sprache aus `config/languages.php`
+  (Englisch), und Google kannte die Seite nur englisch. `DeutschOhneSprachwunsch` setzt in diesem Fall Deutsch.
+  Browser mit Sprachangabe und das Cookie `lang` bleiben unberührt.
+
+## German without a language preference (v1.16.0, English)
+
+- **Fix 22:** Googlebot sends no `Accept-Language`, so the core fell back to the first language in
+  `config/languages.php` (English). `DeutschOhneSprachwunsch` serves German in that case. Browsers that state a
+  language and the `lang` cookie are unaffected.

@@ -25,6 +25,7 @@ use Modules\CoreFixes\Http\Middleware\ApiSeitengroesse;
 use Modules\CoreFixes\Http\Middleware\CartoSchluessel;
 use Modules\CoreFixes\Http\Middleware\ManuelleQuelle;
 use Modules\CoreFixes\Http\Middleware\CreditsNurAngemeldet;
+use Modules\CoreFixes\Http\Middleware\DeutschOhneSprachwunsch;
 use Modules\CoreFixes\Http\Middleware\ThemeVorschau;
 use Modules\CoreFixes\Listeners\ProfilRufzeichen;
 use Modules\CoreFixes\Observers\BidDeletedObserver;
@@ -186,6 +187,8 @@ final class CoreFixesServiceProvider extends ServiceProvider
                 \Illuminate\Support\Facades\Event::listen(\Illuminate\Foundation\Http\Events\RequestHandled::class, [\Modules\CoreFixes\Http\Middleware\ThemeVorschauGeraet::class, 'abschliessen']);
                 // Fix 17: /credits nur für Angemeldete, Gäste bekommen 404.
                 $router->pushMiddlewareToGroup('web', CreditsNurAngemeldet::class);
+                // Fix 22: ohne Sprachwunsch (Suchmaschinen) Deutsch statt Englisch.
+                $router->pushMiddlewareToGroup('web', DeutschOhneSprachwunsch::class);
             } catch (\Throwable $e) {
                 Log::warning('[CoreFixes] Theme-Vorschau nicht registriert: '.$e->getMessage());
             }
