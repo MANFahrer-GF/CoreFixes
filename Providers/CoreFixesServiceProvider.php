@@ -33,6 +33,7 @@ use Modules\CoreFixes\Observers\FlightNumberObserver;
 use Modules\CoreFixes\Observers\PirepBlockTimeObserver;
 use Modules\CoreFixes\Observers\UserCallsignObserver;
 use Modules\CoreFixes\Services\DisposableCronFix;
+use Modules\CoreFixes\Support\SchnelleTabellenpruefung;
 use Modules\CoreFixes\Widgets\ActiveBookingsFix;
 use Modules\CoreFixes\Widgets\LeaderBoardFix;
 use Modules\DisposableBasic\Widgets\ActiveBookings;
@@ -428,6 +429,15 @@ final class CoreFixesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->anwendungsCacheEinschalten();
+
+        // FIX 23 — `Schema::hasTable()` nur nach der einen Tabelle fragen lassen (siehe Klasse).
+        // `Schema::connection('name')` geht nicht über diese Bindung und bleibt wie im Kern.
+        $this->app->bind('db.schema', static function ($app) {
+            $verbindung = $app['db']->connection();
+            $kern = $verbindung->getSchemaBuilder(); // setzt auch die Grammatik der Verbindung
+
+            return $verbindung->getDriverName() === 'mysql' ? new SchnelleTabellenpruefung($verbindung) : $kern;
+        });
 
         // Alle vier Aufrufe in DisposableSpecials Gen_Cron holen den Dienst ueber
         // app(DS_CronServices::class) — diese eine Bindung deckt sie alle ab.

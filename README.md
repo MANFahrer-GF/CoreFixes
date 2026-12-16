@@ -721,3 +721,15 @@ route cache.
 - **Fix 22:** Googlebot sends no `Accept-Language`, so the core fell back to the first language in
   `config/languages.php` (English). `DeutschOhneSprachwunsch` serves German in that case. Browsers that state a
   language and the `lang` cookie are unaffected.
+
+## Schnelle Tabellenprüfung (v1.17.0)
+
+- **Fix 23:** `Schema::hasTable()` fragt in Laravel 10 alle Tabellen samt Größe ab und sucht in PHP (GSG: ~10 ms je
+  Aufruf, rund ein Dutzend Aufrufe je Seite aus verschiedenen Modulen). `Support/SchnelleTabellenpruefung` fragt nur
+  nach der einen Tabelle. Nichts wird zwischengespeichert. Vergleich mit dem Kern: `tests/tabellenpruefung.php`.
+
+## Fast table check (v1.17.0, English)
+
+- **Fix 23:** In Laravel 10 `Schema::hasTable()` lists every table with its size and searches in PHP (GSG: ~10 ms per
+  call, about a dozen calls per page from various modules). `Support/SchnelleTabellenpruefung` asks for that one table
+  only. Nothing is cached. Comparison against the core: `tests/tabellenpruefung.php`.
