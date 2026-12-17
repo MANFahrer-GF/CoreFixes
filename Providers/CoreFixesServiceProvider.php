@@ -28,6 +28,7 @@ use Modules\CoreFixes\Http\Middleware\ManuelleQuelle;
 use Modules\CoreFixes\Http\Middleware\CreditsNurAngemeldet;
 use Modules\CoreFixes\Http\Middleware\DeutschOhneSprachwunsch;
 use Modules\CoreFixes\Http\Middleware\ThemeVorschau;
+use Modules\CoreFixes\Listeners\DiscordOhneVorbereitung;
 use Modules\CoreFixes\Listeners\ProfilRufzeichen;
 use Modules\CoreFixes\Observers\BidDeletedObserver;
 use Modules\CoreFixes\Observers\FlightNumberObserver;
@@ -109,6 +110,8 @@ final class CoreFixesServiceProvider extends ServiceProvider
         $this->sperrdauerKuerzen();
         $this->phpvms7013Nachziehen();
         $this->seitenAdressenHalten();
+        // Fix 27: Boarding und Pushback nicht nach Discord.
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Notifications\Events\NotificationSending::class, DiscordOhneVorbereitung::class);
     }
 
     /**

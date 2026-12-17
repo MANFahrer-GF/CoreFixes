@@ -759,3 +759,13 @@ route cache.
   500/503, including AeroACARS position reports. The old file now stays until it is replaced in one step. If the build
   fails, it remains valid. Running `route:clear` on its own still opens the gap.
 - **Fix 26:** `/email/verify` and `/email/resend` send guests to the login page instead of HTTP 500.
+
+## Discord ohne Boarding und Pushback (v1.20.0)
+
+- **Fix 27:** Der Kern hat für alle Flugstatus-Meldungen an Discord nur einen Schalter. Boarding und Pushback werden jetzt
+  nicht mehr gesendet. Start, Landung, Umleitung und Storno laufen weiter.
+
+## Discord without boarding and pushback (v1.20.0, English)
+
+- **Fix 27:** The core has a single switch for all flight status messages to Discord. Boarding and pushback are no longer
+  sent. Takeoff, landing, diversion and cancellation still are.
