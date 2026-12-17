@@ -745,3 +745,17 @@ route cache.
 - **Fix 24:** The core rebuilds a page address (`/page/…`) from its name on every save, so saving a page whose address
   differs from its name broke the old link. `PageAdresseObserver` keeps the existing address, also when renaming. New
   pages still get their address from the name.
+
+## Routen-Cache ohne Lücke, E-Mail-Bestätigung für Gäste (v1.19.0)
+
+- **Fix 25:** Laravels `route:cache` löscht die alte Datei, bevor die neue gebaut ist. Anfragen in dieser Zeit endeten mit
+  500/503, auch Positionsmeldungen von AeroACARS. Jetzt bleibt die alte Datei liegen und wird am Ende in einem Schritt
+  ersetzt. Scheitert der Bau, gilt sie weiter. `route:clear` allein reißt die Lücke nach wie vor.
+- **Fix 26:** `/email/verify` und `/email/resend` ohne Anmeldung führen zur Anmeldung statt zu HTTP 500.
+
+## Route cache without a gap, email verification for guests (v1.19.0, English)
+
+- **Fix 25:** Laravel's `route:cache` deletes the old file before the new one is built, so requests in between failed with
+  500/503, including AeroACARS position reports. The old file now stays until it is replaced in one step. If the build
+  fails, it remains valid. Running `route:clear` on its own still opens the gap.
+- **Fix 26:** `/email/verify` and `/email/resend` send guests to the login page instead of HTTP 500.

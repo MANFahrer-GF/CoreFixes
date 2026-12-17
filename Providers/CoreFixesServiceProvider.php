@@ -492,6 +492,14 @@ final class CoreFixesServiceProvider extends ServiceProvider
         // ersetzt nur `pending`; Bindung ueber den Container wie bei Fix 7, weil route:cache laeuft.
         $this->app->bind(\App\Http\Controllers\Admin\PirepController::class, \Modules\CoreFixes\Http\Controllers\AdminPirepControllerFix::class);
 
+        // FIX 25 — `route:cache` tauscht die Datei in einem Schritt, statt sie vorher zu loeschen.
+        // extend() statt bind(): Laravels ArtisanServiceProvider wird erst beim Aufruf geladen und
+        // wuerde eine fruehere Bindung ueberschreiben.
+        $this->app->extend(\Illuminate\Foundation\Console\RouteCacheCommand::class, static fn ($befehl, $app) => new \Modules\CoreFixes\Console\Commands\RouteCacheOhneLuecke($app['files']));
+
+        // FIX 26 — Gaeste auf `/email/verify` zur Anmeldung statt HTTP 500.
+        $this->app->bind(\App\Http\Controllers\Auth\VerificationController::class, \Modules\CoreFixes\Http\Controllers\VerificationControllerFix::class);
+
         // FIX 9 — der woechentliche SimBrief-Import (app/Cron/Weekly/UpdateSimbriefData holt den
         // Dienst ueber app(SimBriefService::class)) schreibt danach die „Default“-Profile mit den
         // Daten des Grundtyps statt der zuletzt gelesenen Variante. Siehe SimBriefDefaultKorrektur.
