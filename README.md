@@ -769,3 +769,17 @@ route cache.
 
 - **Fix 27:** The core has a single switch for all flight status messages to Discord. Boarding and pushback are no longer
   sent. Takeoff, landing, diversion and cancellation still are.
+
+## Netzwerk nur bei echtem Treffer (v1.21.0)
+
+- **Fix 28:** DisposableBasic schrieb ins PIREP-Feld „Network Online“ das eingestellte Netz statt des Prüfergebnisses.
+  Jeder Pilot mit VATSIM-ID stand so während des Flugs auf „VATSIM“, auch wenn er offline flog, und ein Statuswechsel
+  nach der Abgabe machte ein korrektes OFFLINE wieder zu „VATSIM“. Jetzt steht dort das Netz, in dem der Pilot bei einer
+  Prüfung tatsächlich gesehen wurde, sonst OFFLINE. Einmal gesehen bleibt es für den Flug stehen.
+
+## Network only on a real match (v1.21.0, English)
+
+- **Fix 28:** DisposableBasic wrote the configured network into the PIREP field "Network Online" instead of the check
+  result. Every pilot with a VATSIM ID showed "VATSIM" during the flight even when flying offline, and a status change
+  after filing turned a correct OFFLINE back into "VATSIM". The field now shows the network the pilot was actually seen
+  on during a check, otherwise OFFLINE. Once seen, it stays for that flight.

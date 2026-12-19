@@ -36,9 +36,11 @@ use Modules\CoreFixes\Observers\PageAdresseObserver;
 use Modules\CoreFixes\Observers\PirepBlockTimeObserver;
 use Modules\CoreFixes\Observers\UserCallsignObserver;
 use Modules\CoreFixes\Services\DisposableCronFix;
+use Modules\CoreFixes\Services\NetzwerkNurBeiTreffer;
 use Modules\CoreFixes\Support\SchnelleTabellenpruefung;
 use Modules\CoreFixes\Widgets\ActiveBookingsFix;
 use Modules\CoreFixes\Widgets\LeaderBoardFix;
+use Modules\DisposableBasic\Services\DB_PirepServices;
 use Modules\DisposableBasic\Widgets\ActiveBookings;
 use Modules\DisposableBasic\Widgets\LeaderBoard;
 use Modules\DisposableSpecial\Services\DS_CronServices;
@@ -93,6 +95,8 @@ use Modules\DisposableSpecial\Services\DS_CronServices;
  *      letzten guten Wert als Rueckfall, statt leerem Wetterkasten.
  *  24. PageAdresseObserver — die Adresse einer Seite bleibt beim Speichern stehen,
  *      statt neu aus dem Namen gebildet zu werden (/page/impressum wurde 404).
+ *  28. NetzwerkNurBeiTreffer — „Network Online“ zeigt nur ein Netz, in dem der
+ *      Pilot bei einer Pruefung gesehen wurde, sonst OFFLINE.
  */
 final class CoreFixesServiceProvider extends ServiceProvider
 {
@@ -460,6 +464,10 @@ final class CoreFixesServiceProvider extends ServiceProvider
         // Alle vier Aufrufe in DisposableSpecials Gen_Cron holen den Dienst ueber
         // app(DS_CronServices::class) — diese eine Bindung deckt sie alle ab.
         $this->app->bind(DS_CronServices::class, DisposableCronFix::class);
+
+        // Fix 28: „Network Online“ nur bei echtem Treffer (siehe NetzwerkNurBeiTreffer).
+        // DisposableBasic holt den Dienst in beiden Listenern ueber app(DB_PirepServices::class).
+        $this->app->bind(DB_PirepServices::class, NetzwerkNurBeiTreffer::class);
 
         // Arrilot baut jedes Widget ueber den Container
         // (AbstractWidgetFactory::instantiateWidget, `$this->app->make($widgetClass)`),
