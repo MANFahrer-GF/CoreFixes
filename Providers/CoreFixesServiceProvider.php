@@ -34,6 +34,7 @@ use Modules\CoreFixes\Observers\BidDeletedObserver;
 use Modules\CoreFixes\Observers\FlightNumberObserver;
 use Modules\CoreFixes\Observers\PageAdresseObserver;
 use Modules\CoreFixes\Observers\PirepBlockTimeObserver;
+use Modules\CoreFixes\Observers\PirepPlanstreckeObserver;
 use Modules\CoreFixes\Observers\UserCallsignObserver;
 use Modules\CoreFixes\Services\DisposableCronFix;
 use Modules\CoreFixes\Services\NetzwerkNurBeiTreffer;
@@ -97,12 +98,16 @@ use Modules\DisposableSpecial\Services\DS_CronServices;
  *      statt neu aus dem Namen gebildet zu werden (/page/impressum wurde 404).
  *  28. NetzwerkNurBeiTreffer — „Network Online“ zeigt nur ein Netz, in dem der
  *      Pilot bei einer Pruefung gesehen wurde, sonst OFFLINE.
+ *  29. PirepPlanstreckeObserver — Planstrecke laufender PIREPs aus der Route des
+ *      angehaengten SimBrief-OFP (`route_distance`) statt des Grosskreises.
  */
 final class CoreFixesServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
         Pirep::observe(PirepBlockTimeObserver::class);
+        // Fix 29: Planstrecke aus der OFP-Route statt dem Großkreis des Flugplans.
+        Pirep::observe(PirepPlanstreckeObserver::class);
         Flight::observe(FlightNumberObserver::class);
         User::observe(UserCallsignObserver::class);
         // Fix 15: geloeschte Buchung bricht den PIREP vor dem Start ab (BidDeletedObserver).

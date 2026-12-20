@@ -783,3 +783,19 @@ route cache.
   result. Every pilot with a VATSIM ID showed "VATSIM" during the flight even when flying offline, and a status change
   after filing turned a correct OFFLINE back into "VATSIM". The field now shows the network the pilot was actually seen
   on during a check, otherwise OFFLINE. Once seen, it stays for that flight.
+
+## Planstrecke aus dem OFP (v1.22.0)
+
+- **Fix 29:** ACARS-Clients legen den PIREP mit der Distanz aus dem Flugplan an, also der Luftlinie. Bei Routen mit
+  großem Umweg war die Planstrecke damit viel zu kurz (FIN62 Tokio–Helsinki über den Pol: 4.225 nm statt 6.277 nm),
+  und geflogene Strecke und Fortschritt liefen über den Plan hinaus. Hängt am PIREP ein SimBrief-OFP mit demselben
+  Abflug und Ziel, gilt jetzt die Routenlänge aus dem OFP. Das wirkt für laufende und eingereichte PIREPs, unabhängig vom
+  ACARS-Client. Angenommene PIREPs bleiben unverändert.
+
+## Planned distance from the OFP (v1.22.0, English)
+
+- **Fix 29:** ACARS clients create the PIREP with the distance from the schedule, which is the great circle. On routes
+  with a large detour the planned distance was far too short (FIN62 Tokyo–Helsinki over the pole: 4,225 nm instead of
+  6,277 nm), and the flown distance and progress ran past the plan. If a SimBrief OFP with the same departure and
+  arrival is attached to the PIREP, the route length from the OFP now applies. This works for flights in progress and
+  filed PIREPs, whatever the ACARS client. Accepted PIREPs are left unchanged.
