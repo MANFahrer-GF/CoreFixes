@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\CoreFixes\Providers;
 
+use App\Events\PirepAccepted;
 use App\Services\SimBriefService;
 use Modules\CoreFixes\Services\SimBriefDefaultKorrektur;
 use App\Http\Controllers\Api\AcarsController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Frontend\ProfileController;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Modules\CoreFixes\Cache\StatistikCacheManager;
 use Modules\CoreFixes\Http\Controllers\AcarsControllerFix;
 use Modules\CoreFixes\Http\Controllers\ProfileControllerFix;
@@ -35,6 +37,8 @@ use Modules\CoreFixes\Observers\FlightNumberObserver;
 use Modules\CoreFixes\Observers\PageAdresseObserver;
 use Modules\CoreFixes\Observers\PirepBlockTimeObserver;
 use Modules\CoreFixes\Observers\PirepPlanstreckeObserver;
+use Modules\CoreFixes\Observers\PirepWartungssperreObserver;
+use Modules\CoreFixes\Observers\SpaeteAnnahmeObserver;
 use Modules\CoreFixes\Observers\UserCallsignObserver;
 use Modules\CoreFixes\Services\DisposableCronFix;
 use Modules\CoreFixes\Services\NetzwerkNurBeiTreffer;
@@ -100,6 +104,10 @@ use Modules\DisposableSpecial\Services\DS_CronServices;
  *      Pilot bei einer Pruefung gesehen wurde, sonst OFFLINE.
  *  29. PirepPlanstreckeObserver — Planstrecke laufender PIREPs aus der Route des
  *      angehaengten SimBrief-OFP (`route_distance`) statt des Grosskreises.
+ *  30. PirepWartungssperreObserver — kein Flugstart mit einer Maschine in Wartung;
+ *      der Core prueft beim Prefile nur `state`, nie `status`.
+ *  31. SpaeteAnnahmeObserver — wird ein PIREP erst nach einem spaeteren Flug angenommen,
+ *      bleiben Standort von Maschine und Pilot stehen.
  */
 final class CoreFixesServiceProvider extends ServiceProvider
 {
@@ -108,6 +116,15 @@ final class CoreFixesServiceProvider extends ServiceProvider
         Pirep::observe(PirepBlockTimeObserver::class);
         // Fix 29: Planstrecke aus der OFP-Route statt dem Großkreis des Flugplans.
         Pirep::observe(PirepPlanstreckeObserver::class);
+        // Fix 30: kein Flugstart mit einer Maschine in Wartung.
+        Pirep::observe(PirepWartungssperreObserver::class);
+        // Fix 31: späte Annahme versetzt Maschine und Pilot nicht zurück.
+        $this->app->singleton(SpaeteAnnahmeObserver::class);
+        Pirep::observe(SpaeteAnnahmeObserver::class);
+        // Als letzter Zuhörer: DisposableSpecial kann bei der Annahme einer Umleitung selbst versetzen.
+        $this->app->booted(static function (): void {
+            Event::listen(PirepAccepted::class, [SpaeteAnnahmeObserver::class, 'angenommen']);
+        });
         Flight::observe(FlightNumberObserver::class);
         User::observe(UserCallsignObserver::class);
         // Fix 15: geloeschte Buchung bricht den PIREP vor dem Start ab (BidDeletedObserver).

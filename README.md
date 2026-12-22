@@ -799,3 +799,23 @@ route cache.
   6,277 nm), and the flown distance and progress ran past the plan. If a SimBrief OFP with the same departure and
   arrival is attached to the PIREP, the route length from the OFP now applies. This works for flights in progress and
   filed PIREPs, whatever the ACARS client. Accepted PIREPs are left unchanged.
+
+## Startsperre in der Wartung, späte Annahme (v1.23.0)
+
+- **Fix 30:** Mit einer Maschine in Wartung lässt sich kein Flug mehr beginnen, auch nicht mit einem schon
+  vorhandenen Flugplan oder einer Buchung. Der Core prüft beim Start nur, ob die Maschine geparkt ist. Der Pilot liest im
+  ACARS-Client das Kennzeichen und das Ende der Wartung. Laufende Flüge, Überführungen zur Werft und nachträglich
+  eingetragene PIREPs sind nicht betroffen.
+- **Fix 31:** Wird ein PIREP erst angenommen, nachdem schon ein späterer Flug zählt, bleiben Standort, Landezeit und
+  Sprit der Maschine sowie Standort und letzter PIREP des Piloten stehen. Bisher sprang beides auf das Ziel des älteren
+  Fluges zurück. Flugzeit und Flugzahl zählen wie immer.
+
+## Start lock during maintenance, late acceptance (v1.23.0, English)
+
+- **Fix 30:** A flight can no longer be started with an aircraft in maintenance, not even with an existing flight plan
+  or bid. The core only checks whether the aircraft is parked. The ACARS client shows the registration and the end of
+  the maintenance. Flights in progress, ferry flights to the maintenance base and PIREPs entered afterwards are not
+  affected.
+- **Fix 31:** If a PIREP is accepted after a later flight has already been counted, the aircraft keeps its location,
+  landing time and fuel, and the pilot keeps location and last PIREP. Until now both jumped back to the destination of
+  the older flight. Flight time and flight count are credited as always.
